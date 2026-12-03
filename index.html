@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7ee">
+<title>El regalo robado 🎁</title>
+<meta name="description" content="Baraja de cartas para jugar al regalo robado: saca una carta, haz lo que dice y pasa el móvil.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<style>
+  :root {
+    --fondo: #fff7ee;
+    --tinta: #1d1b2e;
+    --suave: #6d6a80;
+    --coral: #ff5a5f;
+    --amarillo: #ffc93c;
+    --menta: #12c2a4;
+    --morado: #7b61ff;
+    --azul: #2f80ff;
+    --rosa: #ff6fae;
+    --naranja: #ff8a3d;
+    --radio: 28px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Fredoka", system-ui, sans-serif;
+    font-weight: 500;
+    background: var(--fondo);
+    color: var(--tinta);
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--morado); outline-offset: 3px; }
+
+  /* Pantallas: solo se ve una a la vez */
+  .pantalla {
+    display: none;
+    min-height: 100dvh;
+    padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: center;
+  }
+  .pantalla.activa { display: flex; }
+  .contenido { width: 100%; max-width: 440px; display: flex; flex-direction: column; flex: 1; }
+
+  /* ---------- Inicio ---------- */
+  #inicio .contenido { justify-content: center; gap: 2rem; }
+  .logo { text-align: center; }
+  .logo .lazo { font-size: 4.5rem; line-height: 1; display: inline-block; animation: bote 2.4s ease-in-out infinite; }
+  h1 {
+    margin-top: .6rem;
+    font-size: clamp(2.4rem, 11vw, 3.2rem);
+    font-weight: 700; line-height: 1;
+    letter-spacing: -.02em;
+  }
+  h1 span { color: var(--coral); }
+  .ajustes { display: grid; gap: .75rem; }
+  .ajuste {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .8rem 1rem .8rem 1.25rem;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 2px 0 rgba(29, 27, 46, .08);
+    font-size: 1.15rem;
+  }
+  .contador { display: flex; align-items: center; gap: .9rem; }
+  .contador output { min-width: 1.6ch; text-align: center; font-size: 1.5rem; font-weight: 700; }
+  .contador button {
+    width: 2.6rem; height: 2.6rem; border-radius: 50%;
+    font-size: 1.5rem; font-weight: 700; line-height: 1;
+    background: var(--fondo);
+  }
+  .contador button:active { transform: scale(.92); }
+  .contador button:disabled { opacity: .3; cursor: default; }
+  .nota { margin-top: -.25rem; text-align: center; color: var(--suave); font-size: .95rem; }
+  .boton {
+    display: block; width: 100%;
+    padding: 1.15rem;
+    border-radius: 999px;
+    font-size: 1.35rem; font-weight: 700;
+    transition: transform .1s ease;
+  }
+  .boton:active { transform: scale(.97); }
+  .boton.principal { background: var(--coral); color: #fff; box-shadow: 0 6px 0 #c9393e; }
+  .boton.principal:active { box-shadow: 0 2px 0 #c9393e; transform: translateY(4px); }
+  .boton.secundario { background: #fff; box-shadow: inset 0 0 0 2px rgba(29, 27, 46, .12); font-size: 1.1rem; padding: .95rem; }
+  .acciones { display: grid; gap: .85rem; }
+
+  /* Firma: el anillo de Jorge */
+  .firma { display: flex; justify-content: center; margin-top: auto; padding-top: 1rem; opacity: .7; }
+
+  /* ---------- Partida ---------- */
+  #partida .contenido { gap: 1rem; }
+  .barra { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .salir { padding: .4rem .2rem; color: var(--suave); font-size: 1rem; }
+  .progreso { font-size: 1rem; color: var(--suave); text-align: right; }
+  .progreso b { color: var(--tinta); }
+  .puntos { display: flex; gap: 4px; }
+  .puntos i { flex: 1; height: 6px; border-radius: 99px; background: rgba(29, 27, 46, .1); transition: background .3s; }
+  .puntos i.hecha { background: var(--tinta); }
+
+  .mesa { flex: 1; display: grid; place-items: center; perspective: 1200px; }
+  .carta {
+    position: relative;
+    width: min(100%, 360px);
+    aspect-ratio: 3 / 4;
+    transform-style: preserve-3d;
+    transition: transform .6s cubic-bezier(.3, .7, .25, 1.15);
+  }
+  .carta.girada { transform: rotateY(180deg); }
+  .cara {
+    position: absolute; inset: 0;
+    border-radius: var(--radio);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 2rem 1.6rem;
+    text-align: center;
+    box-shadow: 0 18px 40px -14px rgba(29, 27, 46, .45);
+  }
+  /* Dorso: rayas de colores, como papel de regalo */
+  .dorso {
+    background: repeating-linear-gradient(135deg, var(--coral) 0 22px, var(--amarillo) 22px 44px, var(--menta) 44px 66px, var(--morado) 66px 88px);
+    color: #fff;
+  }
+  .dorso .sello {
+    display: grid; place-items: center; gap: .4rem;
+    padding: 1.4rem 1.6rem;
+    border-radius: 22px;
+    background: var(--fondo);
+    color: var(--tinta);
+    font-size: 1.25rem; font-weight: 600;
+    box-shadow: 0 6px 0 rgba(29, 27, 46, .15);
+  }
+  .dorso .sello span { font-size: 3rem; line-height: 1; }
+  .frente { transform: rotateY(180deg); color: #fff; gap: 1rem; }
+  .frente .emoji { font-size: clamp(4.5rem, 24vw, 6rem); line-height: 1; filter: drop-shadow(0 6px 0 rgba(0,0,0,.12)); }
+  .frente h2 { font-size: clamp(1.9rem, 9vw, 2.5rem); font-weight: 700; line-height: 1.05; }
+  .frente p { font-size: clamp(1.25rem, 5.6vw, 1.5rem); line-height: 1.3; font-weight: 500; }
+  .frente.claro { color: var(--tinta); }
+
+  #siguiente { visibility: hidden; }
+  #siguiente.visible { visibility: visible; }
+
+  /* ---------- Final ---------- */
+  #final .contenido { justify-content: center; align-items: center; text-align: center; gap: 1.25rem; }
+  #final .grande { font-size: 6rem; line-height: 1; animation: bote 1.6s ease-in-out infinite; }
+  #final h2 { font-size: clamp(2.2rem, 10vw, 3rem); font-weight: 700; line-height: 1.05; }
+  #final p { color: var(--suave); font-size: 1.2rem; }
+  #final .acciones { width: 100%; margin-top: 1rem; }
+  .confeti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .confeti i {
+    position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px;
+    animation: cae linear forwards;
+  }
+
+  /* ---------- Sorteo (ventana) ---------- */
+  dialog {
+    width: min(440px, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    border: 0; border-radius: var(--radio);
+    padding: 1.5rem;
+    background: var(--fondo); color: var(--tinta);
+    box-shadow: 0 30px 80px rgba(29, 27, 46, .35);
+  }
+  dialog::backdrop { background: rgba(29, 27, 46, .55); backdrop-filter: blur(3px); }
+  dialog h2 { font-size: 1.7rem; font-weight: 700; margin-bottom: .3rem; }
+  dialog .ayuda { color: var(--suave); margin-bottom: 1rem; }
+  textarea {
+    width: 100%; min-height: 12rem; resize: vertical;
+    padding: .9rem 1rem;
+    border: 2px solid rgba(29, 27, 46, .12); border-radius: 18px;
+    background: #fff;
+    font: inherit; font-size: 1.15rem; line-height: 1.5;
+  }
+  textarea:focus { outline: none; border-color: var(--morado); }
+  .resultado { display: grid; gap: .5rem; margin-bottom: 1.25rem; }
+  .resultado li {
+    list-style: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: .7rem 1rem;
+    border-radius: 16px;
+    background: #fff;
+    font-size: 1.15rem;
+    animation: aparece .35s ease both;
+  }
+  .resultado .num {
+    min-width: 2.6rem; padding: .2rem .6rem;
+    border-radius: 999px; color: #fff;
+    font-weight: 700; text-align: center;
+  }
+  .dialogo-acciones { display: grid; gap: .7rem; margin-top: 1rem; }
+  .error { min-height: 1.4em; margin-top: .5rem; color: var(--coral); font-size: .95rem; }
+
+  @keyframes bote { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+  @keyframes cae { to { transform: translateY(110vh) rotate(720deg); } }
+  @keyframes aparece { from { opacity: 0; transform: translateY(8px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ Inicio ============ -->
+<section class="pantalla activa" id="inicio">
+  <div class="contenido">
+    <div class="logo">
+      <span class="lazo" aria-hidden="true">🎁</span>
+      <h1>El regalo <span>robado</span></h1>
+    </div>
+
+    <div class="ajustes">
+      <div class="ajuste">
+        <span>Jugadores</span>
+        <div class="contador" data-campo="jugadores">
+          <button type="button" data-paso="-1" aria-label="Un jugador menos">−</button>
+          <output id="jugadores">8</output>
+          <button type="button" data-paso="1" aria-label="Un jugador más">+</button>
+        </div>
+      </div>
+      <div class="ajuste">
+        <span>Vueltas</span>
+        <div class="contador" data-campo="vueltas">
+          <button type="button" data-paso="-1" aria-label="Una vuelta menos">−</button>
+          <output id="vueltas">3</output>
+          <button type="button" data-paso="1" aria-label="Una vuelta más">+</button>
+        </div>
+      </div>
+      <p class="nota" id="nota-cartas"></p>
+    </div>
+
+    <div class="acciones">
+      <button class="boton principal" id="empezar" type="button">Empezar</button>
+      <button class="boton secundario" id="abrir-sorteo" type="button">Sortear regalos</button>
+    </div>
+
+    <!-- Firma de Jorge -->
+    <div class="firma" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.8" fill="none" stroke="#ff5a5f" stroke-width="2.4"/></svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Partida ============ -->
+<section class="pantalla" id="partida">
+  <div class="contenido">
+    <div class="barra">
+      <button class="salir" id="salir" type="button">← Salir</button>
+      <p class="progreso" id="progreso"></p>
+    </div>
+    <div class="puntos" id="puntos" aria-hidden="true"></div>
+
+    <div class="mesa">
+      <button class="carta" id="carta" type="button" aria-label="Sacar carta">
+        <div class="cara dorso">
+          <div class="sello"><span>🎁</span>Toca para sacar carta</div>
+        </div>
+        <div class="cara frente" id="frente" aria-live="polite">
+          <div class="emoji" id="c-emoji"></div>
+          <h2 id="c-titulo"></h2>
+          <p id="c-texto"></p>
+        </div>
+      </button>
+    </div>
+
+    <button class="boton principal" id="siguiente" type="button">Siguiente carta</button>
+  </div>
+</section>
+
+<!-- ============ Final ============ -->
+<section class="pantalla" id="final">
+  <div class="contenido">
+    <div class="grande" aria-hidden="true">🎉</div>
+    <h2>¡A abrir los regalos!</h2>
+    <p>Todos a la vez, a la de tres.</p>
+    <div class="acciones">
+      <button class="boton principal" id="otra" type="button">Jugar otra vez</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Sorteo ============ -->
+<dialog id="sorteo" aria-labelledby="sorteo-titulo">
+  <div id="sorteo-paso1">
+    <h2 id="sorteo-titulo">Sortear regalos</h2>
+    <p class="ayuda">Escribe un nombre por línea. A cada uno le tocará el número de un regalo.</p>
+    <textarea id="nombres" placeholder="Sara&#10;Jorge&#10;…" autocomplete="off" autocapitalize="words"></textarea>
+    <p class="error" id="sorteo-error" role="alert"></p>
+    <div class="dialogo-acciones">
+      <button class="boton principal" id="sortear" type="button">Sortear</button>
+      <button class="boton secundario" id="cerrar-sorteo" type="button">Cancelar</button>
+    </div>
+  </div>
+  <div id="sorteo-paso2" hidden>
+    <h2>¡Ya está!</h2>
+    <p class="ayuda">Cada uno coge el regalo con su número.</p>
+    <ul class="resultado" id="resultado"></ul>
+    <div class="dialogo-acciones">
+      <button class="boton principal" id="listo" type="button">Listo</button>
+      <button class="boton secundario" id="resortear" type="button">Volver a sortear</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+/* =====================================================================
+   CARTAS: solo mover regalos, sin retos. {n} se cambia por un número de
+   regalo al azar (del 1 al número de jugadores).
+   ===================================================================== */
+const CARTAS = [
+  { e: "🦹", t: "Ladrón", x: "Cambia tu regalo con quien tú quieras." },
+  { e: "👉", t: "A la derecha", x: "Cambia tu regalo con la persona de tu derecha." },
+  { e: "👈", t: "A la izquierda", x: "Cambia tu regalo con la persona de tu izquierda." },
+  { e: "🔄", t: "Todos a la derecha", x: "Todo el mundo pasa su regalo a la persona de su derecha." },
+  { e: "🔁", t: "Todos a la izquierda", x: "Todo el mundo pasa su regalo a la persona de su izquierda." },
+  { e: "⏩", t: "Doble salto", x: "Todo el mundo pasa su regalo dos puestos a la derecha." },
+  { e: "😌", t: "Tranquilidad", x: "Te quedas con tu regalo. Por ahora…" },
+  { e: "💘", t: "Cupido", x: "Elige a dos personas: se cambian los regalos entre ellas." },
+  { e: "🎲", t: "El número {n}", x: "Cambia tu regalo con quien tenga el regalo número {n}. Si es el tuyo, te lo quedas." },
+  { e: "🔝", t: "El más alto", x: "Cambia tu regalo con quien tenga el regalo de número más alto." },
+  { e: "🔻", t: "El más bajo", x: "Cambia tu regalo con quien tenga el regalo de número más bajo." },
+  { e: "📦", t: "El más grande", x: "Cambia tu regalo con quien tenga el paquete más grande." },
+  { e: "🤏", t: "El más pequeño", x: "Cambia tu regalo con quien tenga el paquete más pequeño." },
+  { e: "🎀", t: "El más bonito", x: "Cambia tu regalo con el paquete mejor envuelto de la mesa." },
+  { e: "👀", t: "Cara a cara", x: "Cambia tu regalo con la persona que tienes enfrente." },
+  { e: "🧑‍🍼", t: "El benjamín", x: "Cambia tu regalo con la persona más joven de la mesa." },
+  { e: "🦒", t: "Por todo lo alto", x: "Cambia tu regalo con la persona más alta de la mesa." },
+  { e: "🙈", t: "A ciegas", x: "Cierra los ojos, señala a alguien y cambia tu regalo con esa persona." },
+];
+const COLORES = ["#ff5a5f", "#2f80ff", "#12c2a4", "#7b61ff", "#ff6fae", "#ff8a3d", "#ffc93c"];
+const CLAROS = new Set(["#ffc93c"]);   // fondos sobre los que el texto va oscuro
+const LIMITES = { jugadores: [2, 20], vueltas: [1, 6] };
+
+const $ = (id) => document.getElementById(id);
+const config = { jugadores: 8, vueltas: 3 };
+let mazo = [], indice = 0, girada = false;
+
+/* ---------- Pantallas ---------- */
+function mostrar(id) {
+  document.querySelectorAll(".pantalla").forEach((p) => p.classList.toggle("activa", p.id === id));
+  scrollTo(0, 0);
+}
+
+/* ---------- Ajustes ---------- */
+function pintarAjustes() {
+  for (const campo of ["jugadores", "vueltas"]) {
+    $(campo).textContent = config[campo];
+    const [min, max] = LIMITES[campo];
+    const caja = document.querySelector(`.contador[data-campo="${campo}"]`);
+    caja.querySelector('[data-paso="-1"]').disabled = config[campo] <= min;
+    caja.querySelector('[data-paso="1"]').disabled = config[campo] >= max;
+  }
+  $("nota-cartas").textContent = `${config.jugadores * config.vueltas} cartas en total`;
+}
+document.querySelectorAll(".contador").forEach((caja) => {
+  caja.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const campo = caja.dataset.campo, [min, max] = LIMITES[campo];
+    config[campo] = Math.min(max, Math.max(min, config[campo] + Number(b.dataset.paso)));
+    pintarAjustes();
+  });
+});
+
+/* ---------- Mazo ---------- */
+const barajar = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/** Tantas cartas como jugadores × vueltas. Si hacen falta más que las que hay, se baraja otra vez sin repetir seguidas. */
+function crearMazo() {
+  const total = config.jugadores * config.vueltas;
+  const salida = [];
+  while (salida.length < total) {
+    const tanda = barajar([...CARTAS]);
+    if (salida.length && tanda[0] === salida[salida.length - 1]) tanda.push(tanda.shift());
+    salida.push(...tanda);
+  }
+  return salida.slice(0, total).map((c, i) => {
+    const n = 1 + Math.floor(Math.random() * config.jugadores);
+    return { e: c.e, t: c.t.replaceAll("{n}", n), x: c.x.replaceAll("{n}", n), color: COLORES[i % COLORES.length] };
+  });
+}
+
+/* ---------- Partida ---------- */
+function empezar() {
+  mazo = crearMazo();
+  indice = 0;
+  $("puntos").replaceChildren(...Array.from({ length: config.vueltas }, () => document.createElement("i")));
+  prepararCarta();
+  mostrar("partida");
+}
+
+function pintarProgreso() {
+  const vuelta = Math.floor(indice / config.jugadores) + 1;
+  $("progreso").innerHTML = `Vuelta <b>${vuelta}</b> de ${config.vueltas} · Carta <b>${indice + 1}</b> de ${mazo.length}`;
+  [...$("puntos").children].forEach((p, i) => p.classList.toggle("hecha", i < vuelta - 1 || (i === vuelta - 1 && girada && (indice + 1) % config.jugadores === 0)));
+}
+
+function prepararCarta() {
+  girada = false;
+  $("carta").classList.remove("girada");
+  $("carta").setAttribute("aria-label", "Sacar carta");
+  $("siguiente").classList.remove("visible");
+  pintarProgreso();
+}
+
+function girar() {
+  if (girada) return;
+  const c = mazo[indice];
+  $("c-emoji").textContent = c.e;
+  $("c-titulo").textContent = c.t;
+  $("c-texto").textContent = c.x;
+  $("frente").style.background = c.color;
+  $("frente").classList.toggle("claro", CLAROS.has(c.color));
+  girada = true;
+  $("carta").classList.add("girada");
+  $("carta").setAttribute("aria-label", `${c.t}. ${c.x}`);
+  $("siguiente").textContent = indice === mazo.length - 1 ? "Terminar" : "Siguiente carta";
+  $("siguiente").classList.add("visible");
+  pintarProgreso();
+}
+
+function siguiente() {
+  if (indice >= mazo.length - 1) return terminar();
+  indice++;
+  prepararCarta();
+}
+
+function terminar() {
+  mostrar("final");
+  confeti();
+}
+
+function confeti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const capa = document.createElement("div");
+  capa.className = "confeti";
+  for (let i = 0; i < 90; i++) {
+    const p = document.createElement("i");
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.background = COLORES[i % COLORES.length];
+    p.style.animationDuration = 2.2 + Math.random() * 2 + "s";
+    p.style.animationDelay = Math.random() * .8 + "s";
+    capa.appendChild(p);
+  }
+  document.body.appendChild(capa);
+  setTimeout(() => capa.remove(), 5500);
+}
+
+$("empezar").addEventListener("click", empezar);
+$("carta").addEventListener("click", girar);
+$("siguiente").addEventListener("click", siguiente);
+$("salir").addEventListener("click", () => { if (confirm("¿Salir de la partida?")) mostrar("inicio"); });
+$("otra").addEventListener("click", () => mostrar("inicio"));
+
+/* ---------- Sorteo ---------- */
+const dialogo = $("sorteo");
+function pasoSorteo(n) { $("sorteo-paso1").hidden = n !== 1; $("sorteo-paso2").hidden = n !== 2; }
+
+$("abrir-sorteo").addEventListener("click", () => { pasoSorteo(1); $("sorteo-error").textContent = ""; dialogo.showModal(); });
+$("cerrar-sorteo").addEventListener("click", () => dialogo.close());
+$("listo").addEventListener("click", () => dialogo.close());
+$("resortear").addEventListener("click", () => pasoSorteo(1));
+dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });
+
+$("sortear").addEventListener("click", () => {
+  const nombres = $("nombres").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  if (nombres.length < 2) { $("sorteo-error").textContent = "Escribe al menos dos nombres, uno por línea."; return; }
+  if (nombres.length > LIMITES.jugadores[1]) { $("sorteo-error").textContent = `Como mucho ${LIMITES.jugadores[1]} nombres.`; return; }
+  const numeros = barajar(nombres.map((_, i) => i + 1));
+  $("resultado").replaceChildren(...nombres.map((nombre, i) => {
+    const li = document.createElement("li");
+    li.style.animationDelay = i * 0.06 + "s";
+    const n = document.createElement("span");
+    n.textContent = nombre;
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = "🎁 " + numeros[i];
+    num.style.background = COLORES[i % COLORES.length];
+    if (CLAROS.has(COLORES[i % COLORES.length])) num.style.color = "#1d1b2e";
+    li.append(n, num);
+    return li;
+  }));
+  // El número de jugadores pasa a ser el de nombres sorteados
+  config.jugadores = nombres.length;
+  pintarAjustes();
+  pasoSorteo(2);
+});
+
+pintarAjustes();
+</script>
+</body>
+</html>
